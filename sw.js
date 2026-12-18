@@ -1,5 +1,5 @@
 /* Escuela SECOP — service worker: la app abre sin conexión; los datos del SECOP siempre se piden en vivo */
-const C = 'escuela-secop-v1';
+const C = 'escuela-secop-v2';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'content.js', 'manifest.webmanifest', 'data/municipios.json', 'img/icon-192.png', 'img/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

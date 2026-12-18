@@ -231,3 +231,18 @@ select,.search,.f-in{width:100%;border:2px solid #ddd6c8;background:#fff;border-
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
 .reveal.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* NARRADOR */
+.narr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:14px;box-shadow:var(--shadow);border-left:5px solid var(--yel)}
+.narr-l{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);width:100%}
+.narr .btn.ghost{color:var(--deep)}
+.narr-s{font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:6px}
+.wave{display:none;gap:3px;align-items:flex-end;height:18px;margin-left:auto}
+.wave i{width:4px;background:var(--yel);border-radius:2px;animation:wv .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}.wave i:nth-child(5){animation-delay:.6s}
+@keyframes wv{0%,100%{height:4px}50%{height:18px}}
+.narr.on .wave{display:flex}
+.hero .narr{background:rgba(255,255,255,.1);box-shadow:none;margin:18px 0 0;max-width:560px;backdrop-filter:blur(6px)}
+.hero .narr-l{color:rgba(255,255,255,.75)}
+.hero .narr .btn.ghost{color:#fff}
+.reading{outline:3px solid var(--yel)!important;outline-offset:4px;border-radius:12px;background:rgba(255,200,61,.12)}

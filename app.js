@@ -84,6 +84,9 @@ const T = {
     certT:'Certificado de veedor formado', certP1:'Escuela SECOP certifica que', certP2:'completó el curso para aprender a usar el SECOP II y ejercer el control ciudadano a la contratación pública', certP3:'con {s} de 10 respuestas correctas.',
     certNota:'Constancia ciudadana de formación. No es un certificado oficial del Estado.', certTxt:'Aprobé el curso de la Escuela SECOP y ya sé vigilar los contratos de mi municipio. Tú también puedes:',
     shareTxt:'Aprende gratis a usar el SECOP II y vigila en qué se gastan tus impuestos. Todos podemos ser veedores:', retoTxt:'Mira este contrato del SECOP II y practica cómo leerlo:',
+    narr:'Narrador', escuchar:'Escuchar la lección', escucharC:'Escuchar este contrato', escucharBienv:'Escuchar la bienvenida', pausa:'Pausa', seguirN:'Seguir', detener:'Detener', seguido:'Leer seguido', vel:'Velocidad',
+    sinVoz:'Tu celular no tiene voz en español instalada; se usará la que tenga.',
+    bienvenida:'Bienvenido a la Escuela SECOP, de Vibras Positivas HM. Todos podemos ser veedores. En nueve lecciones cortas vas a aprender a buscar y leer los contratos del Estado en el SECOP dos, vas a practicar con los contratos reales de tu municipio y, al final, sacas tu certificado de veedor formado. Toca Empezar el curso y escucha cada lección con el narrador.',
     tips:null
   },
   en: {
@@ -149,6 +152,9 @@ const T = {
     certT:'Trained Watchdog Certificate', certP1:'Escuela SECOP certifies that', certP2:'completed the course on using SECOP II and exercising citizen oversight of public procurement', certP3:'with {s} out of 10 correct answers.',
     certNota:'Citizen training record. Not an official government certificate.', certTxt:'I passed the Escuela SECOP course and now I know how to watch my town\'s contracts. You can too:',
     shareTxt:'Learn for free how to use SECOP II and watch how your taxes are spent. We can all be watchdogs:', retoTxt:'Look at this SECOP II contract and practice reading it:',
+    narr:'Narrator', escuchar:'Listen to the lesson', escucharC:'Listen to this contract', escucharBienv:'Listen to the welcome', pausa:'Pause', seguirN:'Resume', detener:'Stop', seguido:'Keep reading', vel:'Speed',
+    sinVoz:'Your phone has no English voice installed; it will use what it has.',
+    bienvenida:'Welcome to Escuela SECOP, by Vibras Positivas HM. We can all be watchdogs. In nine short lessons you will learn to find and read government contracts in SECOP two, practice with real contracts from your town and, at the end, earn your trained-watchdog certificate. Tap Start the course and listen to each lesson with the narrator.',
     tips:null
   }
 };
@@ -220,6 +226,81 @@ function slides() {
   $('.cam-photo').style.backgroundImage = `url('${FOTOS.via}')`;
 }
 
+/* ---------- Narrador (voz del teléfono, Web Speech API) ---------- */
+const N = { ok: 'speechSynthesis' in window, q: [], i: 0, on: false, paused: false, rate: store.get('rate', 1), seguido: store.get('seguido', true), box: null, onEnd: null };
+const plain = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+function voz() {
+  const vs = speechSynthesis.getVoices(), want = lang === 'es' ? ['es-CO', 'es-US', 'es-MX', 'es-419', 'es-ES', 'es'] : ['en-US', 'en-GB', 'en'];
+  for (const w of want) { const v = vs.find(x => x.lang.replace('_', '-').toLowerCase().startsWith(w.toLowerCase())); if (v) return v; }
+  return null;
+}
+function trocear(txt) {  // frases cortas: Chrome corta las lecturas largas
+  return plain(txt).replace(/SECOP II/g, lang === 'es' ? 'SECOP dos' : 'SECOP two').replace(/SECOP I\b/g, lang === 'es' ? 'SECOP uno' : 'SECOP one')
+    .split(/(?<=[.!?:;])\s+/).flatMap(f => f.length > 220 ? f.split(/,\s+/) : [f]).filter(f => f.trim());
+}
+function narrar(partes, box, onEnd) {   // partes: [{t:texto, el:elemento a resaltar}]
+  if (!N.ok) return;
+  speechSynthesis.cancel();
+  N.q = partes.flatMap(p => trocear(p.t).map(f => ({ f, el: p.el }))); N.i = 0; N.on = true; N.paused = false; N.box = box; N.onEnd = onEnd;
+  if (!voz() && speechSynthesis.getVoices().length) toast(t('sinVoz'));
+  decir(); pintarNarr();
+}
+function decir() {
+  if (!N.on) return;
+  $$('.reading').forEach(e => e.classList.remove('reading'));
+  if (N.i >= N.q.length) { N.on = false; pintarNarr(); const f = N.onEnd; N.onEnd = null; if (f && N.seguido) setTimeout(f, 700); return; }
+  const it = N.q[N.i], u = new SpeechSynthesisUtterance(it.f), v = voz();
+  if (v) u.voice = v; u.lang = v ? v.lang : (lang === 'es' ? 'es-CO' : 'en-US'); u.rate = N.rate;
+  if (it.el) { it.el.classList.add('reading'); it.el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  u.onend = () => { if (N.on && !N.paused) { N.i++; decir(); } };
+  u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { N.i++; decir(); } };
+  speechSynthesis.speak(u);
+}
+function pausar() {
+  if (!N.on) return;
+  if (N.paused) { N.paused = false; decir(); } else { N.paused = true; speechSynthesis.cancel(); }
+  pintarNarr();
+}
+function detener() { N.on = false; N.paused = false; N.onEnd = null; if (N.ok) speechSynthesis.cancel(); $$('.reading').forEach(e => e.classList.remove('reading')); pintarNarr(); }
+function narrBar(tipo) {
+  if (!N.ok) return '';
+  return `<div class="narr" data-tipo="${tipo}"><span class="narr-l">${esc(t('narr'))}</span>
+    <button class="btn primary sm" data-narr="play">${esc(tipo === 'c' ? t('escucharC') : tipo === 'w' ? t('escucharBienv') : t('escuchar'))}</button>
+    <button class="btn dark sm" data-narr="pause" hidden>${esc(t('pausa'))}</button>
+    <button class="btn ghost sm" data-narr="stop" hidden>${esc(t('detener'))}</button>
+    <button class="btn ghost sm" data-narr="rate">${esc(t('vel'))} ${N.rate}x</button>
+    ${tipo === 'l' ? `<label class="narr-s"><input type="checkbox" data-narr="seg" ${N.seguido ? 'checked' : ''}> ${esc(t('seguido'))}</label>` : ''}
+    <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>`;
+}
+function pintarNarr() {
+  $$('.narr').forEach(b => {
+    const mine = N.on && N.box && b.closest('#lessonCard,#sheetCard,.hero') === N.box;
+    b.classList.toggle('on', !!(mine && !N.paused));
+    b.querySelector('[data-narr="pause"]').hidden = !mine;
+    b.querySelector('[data-narr="stop"]').hidden = !mine;
+    b.querySelector('[data-narr="pause"]').textContent = N.paused ? t('seguirN') : t('pausa');
+    b.querySelector('[data-narr="rate"]').textContent = `${t('vel')} ${N.rate}x`;
+  });
+}
+function leerLeccion() {
+  const i = +$('#lessonCard').dataset.i, l = LESSONS[i], c = L(l), card = $('#lessonCard');
+  const pt = x => /[.?!:]$/.test(x) ? x : x + '.';
+  const partes = [{ t: `${t('leccion')} ${i + 1}. ${pt(c.t)} ${pt(c.sub)}`, el: card.querySelector('.sh-top h2') }];
+  card.querySelectorAll('.sh-body > p').forEach(p => partes.push({ t: p.textContent, el: p }));
+  card.querySelectorAll('.steps li').forEach(li => partes.push({ t: li.querySelector('b').textContent + '. ' + li.querySelector('p').textContent, el: li }));
+  const ex = card.querySelector('.extra'); if (ex) partes.push({ t: ex.textContent, el: ex });
+  partes.push({ t: t('ojoT') + ': ' + c.ojo, el: card.querySelector('.ojo') });
+  card.querySelectorAll('.qq').forEach(q => partes.push({ t: q.querySelector('p').textContent + ' ' + [...q.querySelectorAll('.opt')].map((o, k) => (lang === 'es' ? 'Opción ' : 'Option ') + (k + 1) + ': ' + o.textContent).join('. '), el: q }));
+  narrar(partes, card, () => { if (!$('#lesson').hidden && i < LESSONS.length - 1) { openLesson(i + 1); setTimeout(leerLeccion, 400); } });
+}
+function leerContrato() {
+  const card = $('#sheetCard');
+  const partes = [{ t: card.querySelector('.lec-hd h2').textContent, el: card.querySelector('.lec-hd') }];
+  card.querySelectorAll('.field').forEach(f => { const k = f.querySelector('.k'), v = f.querySelector('.v'), h = f.querySelector('.h'); if (!v) return;
+    partes.push({ t: `${k.textContent}: ${v.textContent}. ${h ? h.textContent : ''}`, el: f }); });
+  narrar(partes, card);
+}
+
 /* ---------- Curso ---------- */
 const nextIdx = () => { const i = LESSONS.findIndex(l => !S.done.includes(l.id)); return i < 0 ? LESSONS.length : i; };
 function renderProgress() {
@@ -250,6 +331,7 @@ function openLesson(i) {
     <div class="sh-top" style="background-image:url('${l.foto}')"><button class="x" data-close aria-label="${esc(t('cerrar'))}">×</button>
       <span class="num">${esc(t('leccion'))} ${i + 1} / ${LESSONS.length} · ${l.min} ${esc(t('min'))}</span><h2>${esc(c.t)}</h2><p>${esc(c.sub)}</p></div>
     <div class="sh-body">
+      ${narrBar('l')}
       ${c.body.map(p => `<p>${p}</p>`).join('')}
       <ol class="steps">${c.pasos.map(([b, p], k) => `<li data-n="${k + 1}" style="animation-delay:${k * 70}ms"><b>${esc(b)}</b><p>${esc(p)}</p></li>`).join('')}</ol>
       ${c.extra ? `<div class="extra">${c.extra}</div>` : ''}
@@ -282,6 +364,7 @@ function markDone(i, silent) {
   renderLessons(); renderHoyProg(); renderExam();
 }
 function closeSheets() {
+  detener();
   $('#lesson').hidden = true; $('#sheet').hidden = true; document.body.style.overflow = '';
   if (location.hash.startsWith('#lec=') || location.hash.startsWith('#c=')) history.replaceState(null, '', location.pathname + location.search);
 }
@@ -509,6 +592,7 @@ function openContract(id) {
   $('#sheetCard').innerHTML = `<div class="lec-hd"><button class="x" data-close aria-label="${esc(t('cerrar'))}">×</button>
       <span class="num">${esc(t('lectura'))} · ${esc(titleCase(c.muni))}</span><h2>${esc(c.objeto.slice(0, 220))}${c.objeto.length > 220 ? '…' : ''}</h2></div>
     <div class="sh-body">
+      ${narrBar('c')}
       ${field(t('fAlertas'), c.alertas.length ? c.alertas.map(a => `<span class="al s${a.s}">${esc(a.x)}</span>`).join(' ') : `<span style="font-weight:500">${esc(t('sinAlertas'))}</span>`, '', k++)}
       ${field(t('fObjeto'), esc(c.objeto), t('hObjeto'), k++)}
       ${field(t('fEntidad'), esc(c.entidad), t('hEntidad'), k++)}
@@ -683,6 +767,16 @@ function observe() {
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click', e => {
+  const nb = e.target.closest('[data-narr]');
+  if (nb) {
+    const a = nb.dataset.narr, tipo = nb.closest('.narr').dataset.tipo;
+    if (a === 'seg') { N.seguido = nb.checked; store.set('seguido', N.seguido); return; }
+    if (a === 'play') { if (tipo === 'l') leerLeccion(); else if (tipo === 'c') leerContrato(); else narrar([{ t: t('bienvenida'), el: null }], nb.closest('.hero')); return; }
+    if (a === 'pause') return pausar();
+    if (a === 'stop') return detener();
+    if (a === 'rate') { const rs = [0.85, 1, 1.15, 1.3]; N.rate = rs[(rs.indexOf(N.rate) + 1) % rs.length]; store.set('rate', N.rate); pintarNarr();
+      if (N.on && !N.paused) { speechSynthesis.cancel(); setTimeout(decir, 60); } return; }
+  }
   const el = e.target.closest('[data-lec],[data-lq],[data-mark],[data-close],[data-golab],[data-goexam],[data-chip],[data-id],[data-exam],[data-eo],[data-copyobs],[data-secop],[data-sharec],[data-sharecert],#hoyReto[data-reto]');
   if (!el) { if (e.target.classList.contains('sheet')) closeSheets(); return; }
   if (el.dataset.close !== undefined) return closeSheets();
@@ -706,7 +800,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 $('#btnLang').onclick = () => {
+  detener();
   lang = lang === 'es' ? 'en' : 'es'; store.set('lang', lang);
+  $('#narrHero').innerHTML = narrBar('w');
   applyI18n(); renderLessons(); renderHoyFecha(); renderHoyProg(); renderHoyTip(); renderHoyNum(); renderHoyReto(); renderTicker();
   S.all = analyze(S.all); renderChips(); renderCards(); if (S.all.length) renderLabStats(); renderMisiones(); renderGlosario();
   if (S.exam && S.exam.i < S.exam.qs.length) S.exam = null; renderExam();
@@ -731,6 +827,8 @@ let lastLoad = Date.now();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 5 * 60e3) { lastLoad = Date.now(); loadHoy(); } });
 
 /* ---------- Arranque ---------- */
+if (N.ok) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
+$('#narrHero').innerHTML = narrBar('w');
 applyI18n(); slides(); renderLessons(); renderMisiones(); renderGlosario(); renderExam(); observe();
 $('#camN').textContent = S.shares;
 $('#status').textContent = t('cargando');
