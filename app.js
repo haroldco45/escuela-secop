@@ -40,7 +40,7 @@ const T = {
     fotos:'Fotos: Wikimedia Commons.',
     tick:['Todos podemos ser veedores','Tus impuestos tienen dueño: tú','Mira, aprende, pregunta','Muestra datos, no acusaciones','Aprende y enséñale a tres','La plata pública es de todos'],
     cargando:'Trayendo datos del SECOP II…', vivo:'En vivo desde el SECOP II · {h}', errorVivo:'El SECOP no respondió. Toca Actualizar en un momento.', respaldo:'Datos del último corte · {h}',
-    hoyFirmados:'contratos firmados en Colombia desde ayer', hoyValor:'en contratos', hoyDirecta:'por contratación directa', hoyEnt:'entidades contratando',
+    hoyFirmados:'contratos firmados en Colombia en los últimos 7 días', hoyFirmadosN:'contratos firmados en Colombia en los últimos {d} días', hoyUlt:'contratos en el último día ya publicado ({f})', respaldoCorto:'último corte guardado', hoyLag:'Las entidades cargan sus contratos con uno o dos días de atraso; por eso miramos la última semana.', hoyValor:'en contratos', hoyDirecta:'por contratación directa', hoyEnt:'entidades contratando',
     hoyReto:'Reto de hoy', hoyRetoP:'Abre este contrato real y practica la lectura guiada. ¿Cuántas señales encuentras?', abrirReto:'Leer este contrato',
     hoyProgL:'Tu progreso', hoyProgT0:'Empieza hoy: 4 minutos y ya sabes qué es el SECOP', hoyProgT:'Vas en la lección {n} de {t}', hoyProgFin:'Terminaste el curso: haz el examen y saca tu certificado',
     irExamen:'Ir al examen', hoyTip:'Consejo del día',
@@ -108,7 +108,7 @@ const T = {
     fotos:'Photos: Wikimedia Commons.',
     tick:['We can all be watchdogs','Your taxes have an owner: you','Look, learn, ask','Show data, not accusations','Learn it and teach three','Public money belongs to all'],
     cargando:'Fetching SECOP II data…', vivo:'Live from SECOP II · {h}', errorVivo:'SECOP did not answer. Tap Refresh in a moment.', respaldo:'Data from the last snapshot · {h}',
-    hoyFirmados:'contracts signed in Colombia since yesterday', hoyValor:'in contracts', hoyDirecta:'by direct award', hoyEnt:'agencies contracting',
+    hoyFirmados:'contracts signed in Colombia in the last 7 days', hoyFirmadosN:'contracts signed in Colombia in the last {d} days', hoyUlt:'contracts on the latest published day ({f})', respaldoCorto:'last saved snapshot', hoyLag:'Agencies upload their contracts one or two days late, so we look at the last week.', hoyValor:'in contracts', hoyDirecta:'by direct award', hoyEnt:'agencies contracting',
     hoyReto:'Today\'s challenge', hoyRetoP:'Open this real contract and practice the guided reading. How many red flags can you find?', abrirReto:'Read this contract',
     hoyProgL:'Your progress', hoyProgT0:'Start today: 4 minutes and you will know what SECOP is', hoyProgT:'You are on lesson {n} of {t}', hoyProgFin:'You finished the course: take the exam and get your certificate',
     irExamen:'Go to the exam', hoyTip:'Tip of the day',
@@ -389,13 +389,16 @@ function renderHoyTip() {
 function renderHoyNum() {
   const h = S.hoy;
   if (!h) { $('#hoyNum').innerHTML = `<small>${esc(t('cargando'))}</small><div class="n">…</div>`; return; }
-  $('#hoyNum').innerHTML = `<div class="n" id="hN">0</div><small>${esc(t('hoyFirmados'))}</small>
+  const lbl = h.fuente === 'vivo' ? t('hoyFirmados') : t('hoyFirmadosN', { d: h.dias || 3 });
+  $('#hoyNum').innerHTML = `<div class="n" id="hN">0</div><small>${esc(lbl)}</small>
     <div class="row"><div><b id="hV">$0</b><span>${esc(t('hoyValor'))}</span></div><div><b id="hD">0 %</b><span>${esc(t('hoyDirecta'))}</span></div>
-    ${h.ent ? `<div><b id="hE">0</b><span>${esc(t('hoyEnt'))}</span></div>` : ''}<div><b>${esc(h.fuente === 'vivo' ? 'SECOP II' : '—')}</b><span>${esc(h.nota)}</span></div></div>`;
+    ${h.fuente === 'vivo' ? `<div style="grid-column:1/-1"><b id="hU">0</b><span>${esc(t('hoyUlt', { f: h.ultD ? h.ultD.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }) : '' }))}</span></div>`
+      : `<div style="grid-column:1/-1"><b>${esc(h.nota)}</b><span>${esc(t('respaldoCorto'))}</span></div>`}</div>
+    <p class="lag">${esc(t('hoyLag'))}</p>`;
   countUp($('#hN'), h.total, x => Math.round(x).toLocaleString('es-CO'));
   countUp($('#hV'), h.valor, money);
   countUp($('#hD'), h.pct, x => Math.round(x) + ' %');
-  if (h.ent) countUp($('#hE'), h.ent, x => Math.round(x).toLocaleString('es-CO'));
+  if ($('#hU')) countUp($('#hU'), h.ultN, x => Math.round(x).toLocaleString('es-CO'));
 }
 function renderHoyReto() {
   const c = S.reto;
@@ -409,24 +412,29 @@ function renderHoyReto() {
 }
 async function loadHoy() {
   renderHoyFecha(); renderHoyProg(); renderHoyTip(); renderHoyNum(); renderHoyReto();
-  const desde = bogota(new Date(Date.now() - DAY));
+  // Los datos abiertos del SECOP llegan con 1 o 2 días de atraso: se muestran los últimos 7 días y el último día ya publicado.
+  const desde = bogota(new Date(Date.now() - 7 * DAY)) + 'T00:00:00';
   const campos = ['id_contrato','referencia_del_contrato','nombre_entidad','departamento','ciudad','estado_contrato','objeto_del_contrato','tipo_de_contrato','modalidad_de_contratacion',
     'fecha_de_firma','fecha_de_inicio_del_contrato','fecha_de_fin_del_contrato','proveedor_adjudicado','documento_proveedor','valor_del_contrato','valor_pagado','valor_de_pago_adelantado','dias_adicionados','origen_de_los_recursos','urlproceso'];
-  let rows = null;
+  const Q = o => CFG.api + '?' + new URLSearchParams(o);
   try {
-    const p = new URLSearchParams({ '$select': campos.join(','), '$where': `fecha_de_firma >= '${desde}T00:00:00'`, '$limit': '12000' });
-    rows = await getJSON(CFG.api + '?' + p, 40000);
-  } catch (e) { console.warn('Hoy en vivo no disponible', e); }
-  if (rows && rows.length) {
-    const val = rows.map(r => num(r.valor_del_contrato)).filter(v => v < 5e13);
-    S.hoy = { total: rows.length, valor: val.reduce((a, b) => a + b, 0), pct: Math.round(rows.filter(r => /directa/i.test(r.modalidad_de_contratacion || '')).length / rows.length * 100),
-      ent: new Set(rows.map(r => r.nombre_entidad)).size, fuente: 'vivo', nota: fNow() };
-    pickReto(rows);
+    const [dias, dir, top] = await Promise.all([
+      getJSON(Q({ '$select': 'date_trunc_ymd(fecha_de_firma) as d,count(id_contrato) as n,sum(valor_del_contrato) as v', '$where': `fecha_de_firma >= '${desde}'`, '$group': 'd', '$order': 'd' }), 30000),
+      getJSON(Q({ '$select': 'count(id_contrato) as n', '$where': `fecha_de_firma >= '${desde}' AND upper(modalidad_de_contratacion) like '%DIRECTA%'` }), 30000),
+      getJSON(Q({ '$select': campos.join(','), '$where': `fecha_de_firma >= '${desde}' AND valor_del_contrato < 50000000000000 AND ciudad != 'No Definido'`, '$order': 'valor_del_contrato DESC', '$limit': '60' }), 30000)
+    ]);
+    const total = dias.reduce((a, r) => a + num(r.n), 0);
+    if (!total) throw new Error('sin datos');
+    const ult = [...dias].reverse().find(r => num(r.n) >= 300) || dias[dias.length - 1];
+    S.hoy = { total, valor: dias.reduce((a, r) => a + num(r.v), 0), pct: Math.round(num(dir[0] && dir[0].n) / total * 100),
+      ultN: num(ult.n), ultD: toDate(ult.d), fuente: 'vivo' };
+    pickReto(top);
     setStatus(true);
-  } else {
+  } catch (e) {
+    console.warn('Hoy en vivo no disponible', e);
     try {
       const h = await getJSON(CFG.respaldoHoy + '?v=' + Date.now(), 15000);
-      S.hoy = { total: h.total, valor: h.valor, pct: h.pctDirecta, ent: 0, fuente: 'respaldo', nota: t('respaldo', { h: fNow(new Date(h.actualizado)) }) };
+      S.hoy = { total: h.total, valor: h.valor, pct: h.pctDirecta, dias: h.dias, fuente: 'respaldo', nota: fNow(new Date(h.actualizado)) };
       pickReto(h.top || []);
       setStatus(false, t('respaldo', { h: fNow(new Date(h.actualizado)) }));
     } catch { setStatus(false, t('errorVivo')); }
