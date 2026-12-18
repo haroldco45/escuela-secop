@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escuela SECOP · Aprende a vigilar tus impuestos</title>
+<meta name="description" content="Curso gratis para volverte veedor ciudadano: aprende a usar el SECOP II con 9 lecciones cortas, practica con contratos reales de tu municipio y saca tu certificado.">
+<meta name="theme-color" content="#0b1a33">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vibras Positivas HM">
+<meta property="og:title" content="Escuela SECOP · Todos podemos ser veedores">
+<meta property="og:description" content="Aprende a usar el SECOP II en 9 lecciones, practica con contratos reales de tu municipio y saca tu certificado de veedor formado. Gratis.">
+<meta property="og:url" content="https://escuela-secop.netlify.app/">
+<meta property="og:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_de_Bol%C3%ADvar_en_Bogot%C3%A1_(Colombia).jpg?width=1200">
+<meta property="og:image:alt" content="Plaza de Bolívar, Bogotá">
+<meta property="og:locale" content="es_CO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Escuela SECOP · Todos podemos ser veedores">
+<meta name="twitter:description" content="Aprende a usar el SECOP II y vigila en qué se gastan tus impuestos.">
+<meta name="twitter:image" content="https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_de_Bol%C3%ADvar_en_Bogot%C3%A1_(Colombia).jpg?width=1200">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-slides" id="slides"></div>
+  <div class="hero-shade"></div>
+  <nav class="topbar">
+    <div class="brand">Vibras Positivas HM <span>·</span> <b data-i18n="brandSub">Campaña nacional de veedores</b></div>
+    <div class="top-r">
+      <span class="pill prog" id="pillProg">0/9</span>
+      <button id="btnLang" class="pill" aria-label="Cambiar idioma">EN</button>
+    </div>
+  </nav>
+  <div class="hero-body">
+    <p class="kicker" data-i18n="kicker">Curso gratis · SECOP II con datos reales</p>
+    <h1>Escuela<br><em>SECOP</em></h1>
+    <p class="lead" data-i18n="lead">Todos podemos ser veedores. Aprende en 9 lecciones cortas a buscar y leer los contratos del Estado, practica con los de tu municipio y saca tu certificado de veedor formado.</p>
+    <div class="hero-actions">
+      <a href="#curso" class="btn primary" id="btnStart" data-i18n="empezar">Empezar el curso</a>
+      <a href="#lab" class="btn ghost" data-i18n="irLab">Practicar con contratos reales</a>
+      <button id="btnRefresh" class="btn ghost"><span class="spin"></span><span data-i18n="refresh">Actualizar</span></button>
+    </div>
+    <p id="status" class="status" aria-live="polite"></p>
+  </div>
+  <div class="ticker" aria-hidden="true"><div id="ticker" class="ticker-track"></div></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <a href="#hoy" data-i18n="tHoy">Hoy</a>
+  <a href="#curso" data-i18n="tCurso">Curso</a>
+  <a href="#lab" data-i18n="tLab">Laboratorio</a>
+  <a href="#misiones" data-i18n="tMis">Misiones</a>
+  <a href="#glosario" data-i18n="tGlo">Glosario</a>
+  <a href="#examen" data-i18n="tExa">Examen</a>
+  <a href="#campana" data-i18n="tCam">Campaña</a>
+</nav>
+
+<section id="hoy" class="hoy">
+  <div class="sec-head"><h2 data-i18n="tHoy">Hoy</h2><span id="hoyFecha" class="date"></span></div>
+  <div class="hoy-grid">
+    <div class="hoy-big" id="hoyNum"></div>
+    <div class="hoy-reto" id="hoyReto"></div>
+    <div class="hoy-prog" id="hoyProg"></div>
+    <div class="hoy-tip" id="hoyTip"></div>
+  </div>
+</section>
+
+<section id="curso" class="curso">
+  <div class="sec-head"><h2 data-i18n="cursoT">El curso</h2><span class="date" id="cursoMeta"></span></div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="lessons" id="lessons"></div>
+</section>
+
+<section id="lab" class="lab">
+  <div class="sec-head"><h2 data-i18n="labT">Laboratorio</h2><span class="date" data-i18n="labLive">Contratos reales, en vivo</span></div>
+  <p class="intro" data-i18n="labIntro">Escoge tu municipio. Te traemos sus contratos del SECOP II y, al abrir uno, te explicamos campo por campo qué significa y qué mirar.</p>
+  <div class="filters">
+    <label><span data-i18n="depto">Departamento</span><select id="fDepto"></select></label>
+    <label><span data-i18n="muni">Municipio</span><select id="fMuni"></select></label>
+  </div>
+  <div class="chips" id="chips"></div>
+  <input id="q" class="search" type="search" placeholder="Busca por obra, contratista o entidad">
+  <div class="lab-stats" id="labStats"></div>
+  <div class="cards" id="cards"></div>
+  <button class="btn wide dark" id="btnMore" hidden data-i18n="verMas">Ver más contratos</button>
+</section>
+
+<section id="misiones" class="misiones">
+  <div class="sec-head"><h2 data-i18n="misT">Misiones del veedor</h2><span class="date" id="misMeta"></span></div>
+  <p class="intro" data-i18n="misIntro">Practica lo aprendido con contratos de verdad. Cada misión se marca sola cuando la cumples en el Laboratorio.</p>
+  <ol class="mis" id="mis"></ol>
+</section>
+
+<section id="glosario" class="glosario">
+  <div class="sec-head"><h2 data-i18n="gloT">Glosario</h2><span class="date" id="gloMeta"></span></div>
+  <input id="gq" class="search" type="search" placeholder="Busca una palabra: adenda, anticipo, CDP…">
+  <dl class="glo" id="glo"></dl>
+</section>
+
+<section id="examen" class="examen">
+  <div class="exam-card" id="exam"></div>
+</section>
+
+<section id="campana" class="campana">
+  <div class="cam-photo"></div>
+  <div class="cam-body">
+    <h2 data-i18n="camT">Reto 1 + 3</h2>
+    <p data-i18n="camP">Tú aprendes y le enseñas a tres personas. Ellas le enseñan a otras tres. En diez rondas seríamos más de 50.000 veedores. Comparte la Escuela con tu familia, tu junta de acción comunal, tu iglesia y el grupo del colegio.</p>
+    <div class="cam-count"><b id="camN">0</b><span data-i18n="camN">personas invitadas desde este celular</span></div>
+    <div class="hero-actions">
+      <button class="btn primary" id="btnShare" data-i18n="compartir">Compartir la Escuela</button>
+      <a class="btn wa" id="btnWa" target="_blank" rel="noopener" data-i18n="wa">Enviar por WhatsApp</a>
+    </div>
+    <div class="recursos">
+      <h3 data-i18n="recT">Para seguir aprendiendo</h3>
+      <a id="lnkVeedor" target="_blank" rel="noopener"><b>Yo Soy Veedor</b><span data-i18n="recVeedor">Sigue en vivo los contratos de tu municipio, adopta uno y manda derechos de petición.</span></a>
+      <a id="lnkBusq" target="_blank" rel="noopener"><b data-i18n="recBusqT">Búsqueda pública del SECOP II</b><span data-i18n="recBusq">La plataforma oficial, sin registro.</span></a>
+      <a id="lnkGuia" target="_blank" rel="noopener"><b data-i18n="recGuiaT">Guía oficial para registrarse como veedor</b><span data-i18n="recGuia">PDF de Colombia Compra Eficiente.</span></a>
+      <a id="lnkCce" target="_blank" rel="noopener"><b>Colombia Compra Eficiente</b><span data-i18n="recCce">Capacitaciones gratuitas y mesa de servicio (601) 745 6788.</span></a>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <p data-i18n="fuente">Fuente de los contratos: SECOP II – Contratos Electrónicos, datos abiertos de Colombia Compra Eficiente (datos.gov.co). La app no modifica los datos: muestra lo que publican las entidades. Escuela SECOP es una iniciativa ciudadana; no es un canal oficial del Estado.</p>
+  <p data-i18n="fotos">Fotos: Wikimedia Commons.</p>
+  <p class="sign">Vibras Positivas HM · Caucasia, Antioquia · 311 770 0431</p>
+</footer>
+
+<div id="lesson" class="sheet" hidden><div class="sheet-card lesson-card" id="lessonCard"></div></div>
+<div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheetCard"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

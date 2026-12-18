@@ -1,0 +1,14 @@
+{
+  "name": "Escuela SECOP · Vibras Positivas HM",
+  "short_name": "Escuela SECOP",
+  "description": "Aprende a usar el SECOP II y vuélvete veedor ciudadano.",
+  "lang": "es-CO",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1a33",
+  "theme_color": "#0b1a33",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
